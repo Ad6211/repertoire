@@ -90,6 +90,7 @@ fen.title("Répertoire")
 fen.state('zoomed')
 
 liste = tk.Listbox(fen, font=("Arial", 12), width=50, height=10)
+resultat = tk.Label(fen, text="", font=("Arial", 12))
 
 def add_contact(contact):
     if ":" in contact:
@@ -109,6 +110,7 @@ def add_contact(contact):
             liste.insert(tk.END, f"{n} : {num}")
 
         print(f"Contact ajouté ou modifié : {nom} - {numero}")
+        resultat.config(text=f"Contact ajouté ou modifié avec succès : {nom} - {numero}")
 
     else:
         print("Format incorrect. Utilisez 'nom:numero'.")
@@ -127,6 +129,7 @@ def custom_command(command):
                 print(f"{nom} : {numero}")
         else:
             print("Aucun contact dans le répertoire.")
+            resultat.config(text="Aucun contact dans le répertoire.")
     elif command == "clear":
         contacts.clear()
         with open(repertoire, "w", encoding="utf-8") as f:
@@ -139,10 +142,10 @@ def custom_command(command):
 
 def search(element):
     if element in repertoire:
-        print("Le numero recherche est :",
-                repertoire[element])
+        resultat.config(text=f"Le numéro recherché est : {repertoire[element]}")
     else:
         print("Inconnu")
+        resultat.config(text="Aucun contact de ce nom dans le répertoire.")
 
 Title = tk.Label(fen, text="Répertoire téléphonique", font=("Arial", 24))
 Title.pack(pady=(50, 0))
@@ -188,7 +191,7 @@ tk.Button(frame, text="Commande personnalisée", command=lambda: custom_command(
 # Colonnes de même largeur
 for i in range(3):
     frame.grid_columnconfigure(i, weight=1, uniform="col")
-
+resultat.pack(pady=10)
 liste.pack(pady=10)
 for nom, numero in contacts.items():
     liste.insert(tk.END, f"{nom} : {numero}")
