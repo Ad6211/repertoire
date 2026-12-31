@@ -3,6 +3,7 @@
 import tkinter as tk
 
 
+
 # Fonction permettant de lire les contacts
 def lecture():
     repertoire = {}
@@ -79,9 +80,9 @@ def screamer():
 
 
 # Fonction principale du programme
-def menu():
+def menu(number):
 
-    choix = ""
+    choix = number
 
     while choix != "0":
 
