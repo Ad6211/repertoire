@@ -139,5 +139,8 @@ def menu(number):
             print("Choix incorrect")
 
 
-# Lancement du programme
-menu()
+fen = tk.Tk()
+fen.title("Répertoire")
+fen.state('zoomed')
+
+fen.mainloop()
