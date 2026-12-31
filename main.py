@@ -40,7 +40,7 @@ def screamer():
     from PIL import Image, ImageTk
     import threading
 
-    fenetre = tk.Tk()
+    fenetre = tk.Toplevel(fen)
     fenetre.title("Surprise !")
     fenetre.configure(bg="black")
     fenetre.attributes("-fullscreen", True)
@@ -48,41 +48,32 @@ def screamer():
     largeur = fenetre.winfo_screenwidth()
     hauteur = fenetre.winfo_screenheight()
 
-    # Chargement de l'image
     try:
         image = Image.open("dcc.png")
         image = image.resize((largeur, hauteur))
-        photo = ImageTk.PhotoImage(image)
+        photo = ImageTk.PhotoImage(image, master=fenetre)
 
     except Exception as erreur:
         print("Impossible de charger l'image :", erreur)
         fenetre.destroy()
         return
 
-    # Affichage de l'image
     label = tk.Label(fenetre, image=photo, bg="black")
     label.image = photo
-    label.pack(expand=True)
+    label.pack(expand=True, fill="both")
 
-    # Effet sonore Windows
     def son():
         try:
             import winsound
-
             winsound.Beep(500, 250)
             winsound.Beep(350, 300)
             winsound.Beep(250, 500)
-
         except Exception:
             print("Son indisponible")
 
     threading.Thread(target=son, daemon=True).start()
 
-    # Echap pour fermer
     fenetre.bind("<Escape>", lambda event: fenetre.destroy())
-
-    fenetre.mainloop()
-
 
 
 fen = tk.Tk()
