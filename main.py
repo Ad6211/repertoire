@@ -89,6 +89,7 @@ def menu():
         print("0 - quitter")
         print("1 - ecrire dans le repertoire")
         print("2 - rechercher dans le repertoire")
+        print("ne pas mettre 666")
         print("-----------------------------")
 
         choix = input("Votre choix ? ").strip()
