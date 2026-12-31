@@ -143,4 +143,49 @@ fen = tk.Tk()
 fen.title("Répertoire")
 fen.state('zoomed')
 
+
+Title = tk.Label(fen, text="Répertoire téléphonique", font=("Arial", 24))
+Title.pack(pady=(50, 0))
+description = tk.Label(fen, text="""
+3 possibilités : ajouter, rechercher, commande personnalisée.
+1 : Rechercher (entrez un nom pour obtenir le numéro)
+2 : Ajouter (entrez un nom:numéro pour l'ajouter au répertoire)
+3 : Commande personnalisée (plusieurs commandes : 
+        - help : affiche l'aide
+        - list : affiche la liste des contacts
+        - clear : supprime tous les contacts
+        - !!! ne pas entrer 666 !!!)
+""", font=("Arial", 12))
+description.pack(pady=0)
+
+frame = tk.Frame(fen)
+frame.pack(pady=20)
+
+# Inputs
+inpt = tk.Entry(frame, font=("Arial", 14))
+inpt.grid(row=0, column=0, padx=5, pady=3, sticky="ew")
+
+inpt2 = tk.Entry(frame, font=("Arial", 14))
+inpt2.grid(row=0, column=1, padx=5, pady=3, sticky="ew")
+
+inpt3 = tk.Entry(frame, font=("Arial", 14))
+inpt3.grid(row=0, column=2, padx=5, pady=3, sticky="ew")
+
+# Boutons
+tk.Button(frame, text="Rechercher", font=("Arial", 12)).grid(
+    row=1, column=0, padx=5, pady=3, sticky="ew"
+)
+
+tk.Button(frame, text="Ajouter (name:numero)", font=("Arial", 12)).grid(
+    row=1, column=1, padx=5, pady=3, sticky="ew"
+)
+
+tk.Button(frame, text="Commande personnalisée", font=("Arial", 12)).grid(
+    row=1, column=2, padx=5, pady=3, sticky="ew"
+)
+
+# Colonnes de même largeur
+for i in range(3):
+    frame.grid_columnconfigure(i, weight=1, uniform="col")
+
 fen.mainloop()
