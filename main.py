@@ -1,8 +1,13 @@
 # Mini-projet 1 : Gestion d'un repertoire telephonique
 
 import tkinter as tk
+from pathlib import Path
+import json
 
+repertoire = Path(__file__).parent / "repertoire.json"
 
+with open(repertoire, "r", encoding="utf-8") as f:
+    contacts = json.load(f)
 
 # Fonction permettant de lire les contacts
 def lecture():
@@ -79,70 +84,65 @@ def screamer():
     fenetre.mainloop()
 
 
-# Fonction principale du programme
-def menu(number):
-
-    choix = number
-
-    while choix != "0":
-
-        print("\n-----------------------------")
-        print("0 - quitter")
-        print("1 - ecrire dans le repertoire")
-        print("2 - rechercher dans le repertoire")
-        print("ne pas mettre 666")
-        print("-----------------------------")
-
-        choix = input("Votre choix ? ").strip()
-
-        # Quitter le programme
-        if choix == "0":
-            print("Au revoir !")
-
-        # Ajouter des contacts
-        elif choix == "1":
-
-            repertoire = lecture()
-
-            nom = input("Nom (0 pour terminer) : ")
-
-            while nom != "0":
-
-                numero = input("Telephone : ")
-
-                repertoire[nom] = numero
-
-                ecriture(repertoire)
-
-                print("Contact enregistre !")
-
-                nom = input("Nom (0 pour terminer) : ")
-
-        # Rechercher un contact
-        elif choix == "2":
-
-            repertoire = lecture()
-
-            recherche = input("Entrer un nom : ")
-
-            if recherche in repertoire:
-                print("Le numero recherche est :",
-                      repertoire[recherche])
-            else:
-                print("Inconnu")
-
-        # Code secret invisible
-        elif choix == "666":
-            screamer()
-
-        else:
-            print("Choix incorrect")
-
 
 fen = tk.Tk()
 fen.title("Répertoire")
 fen.state('zoomed')
 
+liste = tk.Listbox(fen, font=("Arial", 12), width=50, height=10)
+
+def add_contact(contact):
+    if ":" in contact:
+        nom, numero = contact.split(":", 1)
+        nom = nom.strip()
+        numero = numero.strip()
+
+        contacts[nom] = numero
+
+        with open(repertoire, "w", encoding="utf-8") as f:
+            json.dump(contacts, f, ensure_ascii=False, indent=4)
+
+        # Actualiser toute la liste
+        liste.delete(0, tk.END)
+
+        for n, num in contacts.items():
+            liste.insert(tk.END, f"{n} : {num}")
+
+        print(f"Contact ajouté ou modifié : {nom} - {numero}")
+
+    else:
+        print("Format incorrect. Utilisez 'nom:numero'.")
+
+def custom_command(command):
+    if command == "help":
+        print("Commandes disponibles :")
+        print("- help : affiche l'aide")
+        print("- list : affiche la liste des contacts")
+        print("- clear : supprime tous les contacts")
+        print("- !!! ne pas entrer 666 !!!")
+    elif command == "list":
+        if contacts:
+            print("Liste des contacts :")
+            for nom, numero in contacts.items():
+                print(f"{nom} : {numero}")
+        else:
+            print("Aucun contact dans le répertoire.")
+    elif command == "clear":
+        contacts.clear()
+        with open(repertoire, "w", encoding="utf-8") as f:
+            json.dump(contacts, f, ensure_ascii=False, indent=4)
+        print("Tous les contacts ont été supprimés.")
+    elif command == "666":
+        screamer()
+    else:
+        print("Commande inconnue. Tapez 'help' pour l'aide.")
+
+def search(element):
+    if element in repertoire:
+        print("Le numero recherche est :",
+                repertoire[element])
+    else:
+        print("Inconnu")
 
 Title = tk.Label(fen, text="Répertoire téléphonique", font=("Arial", 24))
 Title.pack(pady=(50, 0))
@@ -172,20 +172,24 @@ inpt3 = tk.Entry(frame, font=("Arial", 14))
 inpt3.grid(row=0, column=2, padx=5, pady=3, sticky="ew")
 
 # Boutons
-tk.Button(frame, text="Rechercher", font=("Arial", 12)).grid(
+tk.Button(frame, text="Rechercher", command=lambda: search(inpt.get()), font=("Arial", 12)).grid(
     row=1, column=0, padx=5, pady=3, sticky="ew"
 )
 
-tk.Button(frame, text="Ajouter (name:numero)", font=("Arial", 12)).grid(
+tk.Button(frame, text="Ajouter (name:numero)", command=lambda: add_contact(inpt2.get()), font=("Arial", 12)).grid(
     row=1, column=1, padx=5, pady=3, sticky="ew"
 )
 
-tk.Button(frame, text="Commande personnalisée", font=("Arial", 12)).grid(
+tk.Button(frame, text="Commande personnalisée", command=lambda: custom_command(inpt3.get()), font=("Arial", 12)).grid(
     row=1, column=2, padx=5, pady=3, sticky="ew"
 )
+
 
 # Colonnes de même largeur
 for i in range(3):
     frame.grid_columnconfigure(i, weight=1, uniform="col")
 
+liste.pack(pady=10)
+for nom, numero in contacts.items():
+    liste.insert(tk.END, f"{nom} : {numero}")
 fen.mainloop()
