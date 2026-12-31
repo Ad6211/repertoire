@@ -50,7 +50,7 @@ def screamer():
 
     # Chargement de l'image
     try:
-        image = Image.open("image.jpg")
+        image = Image.open("dcc.png")
         image = image.resize((largeur, hauteur))
         photo = ImageTk.PhotoImage(image)
 
