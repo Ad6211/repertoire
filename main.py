@@ -132,10 +132,11 @@ def custom_command(command):
         print("Commande inconnue. Tapez 'help' pour l'aide.")
 
 def search(element):
-    if element in repertoire:
-        resultat.config(text=f"Le numéro recherché est : {repertoire[element]}")
+    element = element.strip()
+
+    if element in contacts:
+        resultat.config(text=f"Le numéro recherché est : {contacts[element]}")
     else:
-        print("Inconnu")
         resultat.config(text="Aucun contact de ce nom dans le répertoire.")
 
 Title = tk.Label(fen, text="Répertoire téléphonique", font=("Arial", 24))
