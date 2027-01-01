@@ -1,11 +1,34 @@
 # Mini-projet 1 : Gestion d'un repertoire telephonique
 
+# importation des modules nécessaires
 import tkinter as tk
 from pathlib import Path
 import json
+import threading
+import sys
+from tkinter import messagebox
+from playsound import playsound
+from PIL import Image, ImageTk
+from mutagen.mp3 import MP3
+def resource_path(relative_path):
+    if getattr(sys, "frozen", False):
+        base_path = Path(sys._MEIPASS)
+    else:
+        base_path = Path(__file__).resolve().parent
 
-repertoire = Path(__file__).parent / "repertoire.json"
+    return base_path / relative_path
 
+# Initialisation du répertoire
+if getattr(sys, "frozen", False):
+    repertoire = Path(sys.executable).parent / "repertoire.json"
+else:
+    repertoire = Path(__file__).resolve().parent / "repertoire.json"
+
+# Création du fichier s'il n'existe pas
+if not repertoire.exists():
+    repertoire.write_text("{}", encoding="utf-8")
+
+# Chargement des contacts
 with open(repertoire, "r", encoding="utf-8") as f:
     contacts = json.load(f)
 
@@ -35,11 +58,8 @@ def ecriture(repertoire):
             f.write(nom + ";" + repertoire[nom] + "\n")
 
 
-# Mode secret 666
+# Mode caché pseudo-screamer
 def screamer():
-    from PIL import Image, ImageTk
-    import threading
-
     fenetre = tk.Toplevel(fen)
     fenetre.title("Surprise !")
     fenetre.configure(bg="black")
@@ -48,41 +68,102 @@ def screamer():
     largeur = fenetre.winfo_screenwidth()
     hauteur = fenetre.winfo_screenheight()
 
-    try:
-        image = Image.open("dcc.png")
-        image = image.resize((largeur, hauteur))
-        photo = ImageTk.PhotoImage(image, master=fenetre)
+    # Dossier des ressources
+    dossier = resource_path("666!interdit")
 
-    except Exception as erreur:
-        print("Impossible de charger l'image :", erreur)
+    # Récupérer les images
+    extensions = {".png", ".jpg", ".jpeg", ".gif", ".webp"}
+
+    images = sorted([
+        fichier for fichier in dossier.iterdir()
+        if fichier.suffix.lower() in extensions
+    ])
+
+    if not images:
+        print("Aucune image trouvée.")
         fenetre.destroy()
         return
 
-    label = tk.Label(fenetre, image=photo, bg="black")
-    label.image = photo
+    # Récupérer la durée du MP3
+    fichier_son = dossier / "son.mp3"
+
+    try:
+        duree = MP3(fichier_son).info.length
+    except Exception as erreur:
+        print("Impossible de lire la durée du son :", erreur)
+        fenetre.destroy()
+        return
+
+    # Affichage des images
+    label = tk.Label(fenetre, bg="black")
     label.pack(expand=True, fill="both")
 
+    index = 0
+
+    def afficher_image():
+        nonlocal index
+
+        if not fenetre.winfo_exists():
+            return
+
+        chemin = images[index]
+
+        try:
+            image = Image.open(chemin).convert("RGB")
+            image = image.resize((largeur, hauteur))
+            photo = ImageTk.PhotoImage(image, master=fenetre)
+
+            label.config(image=photo)
+            label.image = photo
+
+        except Exception as erreur:
+            print("Erreur image :", erreur)
+
+        index = (index + 1) % len(images)
+
+        fenetre.after(1000, afficher_image)
+
+    # Lecture de la musique
     def son():
         try:
-            import winsound
-            winsound.Beep(500, 250)
-            winsound.Beep(350, 300)
-            winsound.Beep(250, 500)
-        except Exception:
-            print("Son indisponible")
+            playsound(str(fichier_son))
+        except Exception as erreur:
+            print("Son indisponible :", erreur)
 
-    threading.Thread(target=son, daemon=True).start()
+    thread_son = threading.Thread(target=son, daemon=True)
+    thread_son.start()
 
-    fenetre.bind("<Escape>", lambda event: fenetre.destroy())
+    # Fermer à la fin de la durée du MP3
+    def fermer():
+        if fenetre.winfo_exists():
+            fenetre.destroy()
+
+    fenetre.after(int(duree * 1000), fermer)
+
+    # Démarrer le défilement
+    afficher_image()
+
+    # Fermeture manuelle
+    fenetre.bind("<Escape>", lambda event: fermer())
 
 
+# Fenetre principale initialisation
 fen = tk.Tk()
 fen.title("Répertoire")
 fen.state('zoomed')
+fen.iconbitmap(default=str(resource_path("icon.ico")))
 
+icone = ImageTk.PhotoImage(
+    Image.open(resource_path("icon.ico")).resize((256, 256))
+)
+fen.iconphoto(True, icone)
+fen._icone = icone
+
+# Listebox et label pour afficher les contacts et les résultats
 liste = tk.Listbox(fen, font=("Arial", 12), width=50, height=10)
 resultat = tk.Label(fen, text="", font=("Arial", 12))
 
+# fonctions de l'interface
 def add_contact(contact):
     if ":" in contact:
         nom, numero = contact.split(":", 1)
@@ -108,28 +189,32 @@ def add_contact(contact):
 
 def custom_command(command):
     if command == "help":
-        print("Commandes disponibles :")
-        print("- help : affiche l'aide")
-        print("- list : affiche la liste des contacts")
-        print("- clear : supprime tous les contacts")
-        print("- !!! ne pas entrer 666 !!!")
+        resultat.config(text="""Commandes disponibles : 
+        - help : affiche l'aide
+        - list : affiche la liste des contacts
+        - clear : supprime tous les contacts
+        - !!! ne pas entrer 666 !!!""")
     elif command == "list":
         if contacts:
-            print("Liste des contacts :")
-            for nom, numero in contacts.items():
-                print(f"{nom} : {numero}")
+            resultat.config(
+                text="Liste des contacts :\n" +
+                "\n".join(f"{nom} : {numero}" for nom, numero in contacts.items())
+            )
         else:
             print("Aucun contact dans le répertoire.")
             resultat.config(text="Aucun contact dans le répertoire.")
     elif command == "clear":
-        contacts.clear()
-        with open(repertoire, "w", encoding="utf-8") as f:
-            json.dump(contacts, f, ensure_ascii=False, indent=4)
-        print("Tous les contacts ont été supprimés.")
+        if messagebox.askyesno("Confirmation", "Supprimer tous les contacts ?"):
+            contacts.clear()
+            liste.delete(0, tk.END)
+            with open(repertoire, "w", encoding="utf-8") as f:
+                json.dump(contacts, f, ensure_ascii=False, indent=4)
+            resultat.config(text="Tous les contacts ont été supprimés.")
+            print("Tous les contacts ont été supprimés.")
     elif command == "666":
         screamer()
     else:
-        print("Commande inconnue. Tapez 'help' pour l'aide.")
+        resultat.config(text="Commande inconnue. Tapez 'help' pour l'aide.")
 
 def search(element):
     element = element.strip()
@@ -139,6 +224,7 @@ def search(element):
     else:
         resultat.config(text="Aucun contact de ce nom dans le répertoire.")
 
+# Interface graphique
 Title = tk.Label(fen, text="Répertoire téléphonique", font=("Arial", 24))
 Title.pack(pady=(50, 0))
 description = tk.Label(fen, text="""
@@ -179,12 +265,23 @@ tk.Button(frame, text="Commande personnalisée", command=lambda: custom_command(
     row=1, column=2, padx=5, pady=3, sticky="ew"
 )
 
+# Exécuter la commande associée à chaque entrée avec Entrée
+
+inpt.bind("<Return>", lambda event: search(inpt.get()))
+
+inpt2.bind("<Return>", lambda event: add_contact(inpt2.get()))
+
+inpt3.bind("<Return>", lambda event: custom_command(inpt3.get()))
 
 # Colonnes de même largeur
 for i in range(3):
     frame.grid_columnconfigure(i, weight=1, uniform="col")
 resultat.pack(pady=10)
 liste.pack(pady=10)
+
+# entrer les contacts dans la listebox
 for nom, numero in contacts.items():
     liste.insert(tk.END, f"{nom} : {numero}")
+
+# Lancer la boucle principale de l'interface
 fen.mainloop()
