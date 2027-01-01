@@ -4,14 +4,25 @@
 import tkinter as tk
 from pathlib import Path
 import json
+import threading
+import sys
 from tkinter import messagebox
 from playsound import playsound
 from PIL import Image, ImageTk
-from pathlib import Path
-import threading
+from mutagen.mp3 import MP3
+def resource_path(relative_path):
+    if getattr(sys, "frozen", False):
+        base_path = Path(sys._MEIPASS)
+    else:
+        base_path = Path(__file__).resolve().parent
+
+    return base_path / relative_path
 
 # initialisation du repertoire
-repertoire = Path(__file__).parent / "repertoire.json"
+if getattr(sys, "frozen", False):
+    repertoire = Path(sys.executable).parent / "repertoire.json"
+else:
+    repertoire = Path(__file__).resolve().parent / "repertoire.json"
 with open(repertoire, "r", encoding="utf-8") as f:
     contacts = json.load(f)
 
@@ -43,11 +54,6 @@ def ecriture(repertoire):
 
 # Mode caché pseudo-screamer
 def screamer():
-    from PIL import Image, ImageTk
-    from pathlib import Path
-    from mutagen.mp3 import MP3
-    import threading
-
     fenetre = tk.Toplevel(fen)
     fenetre.title("Surprise !")
     fenetre.configure(bg="black")
@@ -57,7 +63,7 @@ def screamer():
     hauteur = fenetre.winfo_screenheight()
 
     # Dossier des ressources
-    dossier = Path(__file__).parent / "666!interdit"
+    dossier = resource_path("666!interdit")
 
     # Récupérer les images
     extensions = {".png", ".jpg", ".jpeg", ".gif", ".webp"}
@@ -133,8 +139,6 @@ def screamer():
 
     # Fermeture manuelle
     fenetre.bind("<Escape>", lambda event: fermer())
-    # Fermeture manuelle
-    fenetre.bind("<Escape>", lambda event: fenetre.destroy())
 
 
 # Fenetre principale initialisation
