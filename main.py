@@ -18,11 +18,17 @@ def resource_path(relative_path):
 
     return base_path / relative_path
 
-# initialisation du repertoire
+# Initialisation du répertoire
 if getattr(sys, "frozen", False):
     repertoire = Path(sys.executable).parent / "repertoire.json"
 else:
     repertoire = Path(__file__).resolve().parent / "repertoire.json"
+
+# Création du fichier s'il n'existe pas
+if not repertoire.exists():
+    repertoire.write_text("{}", encoding="utf-8")
+
+# Chargement des contacts
 with open(repertoire, "r", encoding="utf-8") as f:
     contacts = json.load(f)
 
@@ -145,6 +151,13 @@ def screamer():
 fen = tk.Tk()
 fen.title("Répertoire")
 fen.state('zoomed')
+fen.iconbitmap(default=str(resource_path("icon.ico")))
+
+icone = ImageTk.PhotoImage(
+    Image.open(resource_path("icon.ico")).resize((256, 256))
+)
+fen.iconphoto(True, icone)
+fen._icone = icone
 
 # Listebox et label pour afficher les contacts et les résultats
 liste = tk.Listbox(fen, font=("Arial", 12), width=50, height=10)
